@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "totaltidy-architecture",
+      "displayName": "TotalTidy Architecture",
+      "description": "Interactive architecture and capture-flow diagram for the TotalTidy monorepo.",
+      "actions": [
+        {
+          "name": "set_view",
+          "description": "Switch the diagram to architecture, capture, or auth.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "view": {
+                "type": "string",
+                "enum": ["architecture", "capture", "auth"]
+              }
+            },
+            "required": ["view"]
+          }
+        }
+      ]
+    }
+  ]
+}
