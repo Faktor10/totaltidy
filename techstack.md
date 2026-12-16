@@ -72,7 +72,7 @@ afterward, so there is one session mechanism for every sign-in path.
 
 | | |
 |---|---|
-| Hosting | Railway (`railway.json`); also runnable on Replit (`.replit`) |
+| Hosting | Railway (`railway.json`) |
 | Production topology | The API serves the built client, so both are one origin |
 | CI/CD | GitHub Actions — typecheck/lint → unit tests (real Postgres service container) → e2e |
 
