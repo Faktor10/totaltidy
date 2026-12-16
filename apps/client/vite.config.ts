@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 // Deliberately distinct from SERVER_URL: that var is the API's *public*
 // canonical URL (used for OAuth callbacks and magic-link emails), while this
 // is where Vite should proxy requests from *inside* the same container. When
-// client and server share a host (e.g. Replit) SERVER_URL is often a public
+// client and server share a host (e.g. a hosted dev container) SERVER_URL is often a public
 // address, and proxying there would loop the request back into Vite itself.
 const API_TARGET = process.env.VITE_PROXY_TARGET ?? "http://localhost:3001";
 
@@ -19,7 +19,6 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: ["268d7435-9473-4aaf-8cb0-2b125ccf3a2a-00-2283auaec5dwo.worf.replit.dev"],
     port: 3000,
     // The SPA and the API run on different ports in dev; proxying keeps the
     // browser on one origin so the session cookie is sent as first-party.
