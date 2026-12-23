@@ -3,6 +3,7 @@ import type { MockDatabase } from "./__fixtures__/mock-db";
 import type { AutoTagEntry, CloudinaryWebhookPayload } from "./cloudinary-webhook";
 import {
   extractAutoTaggingData,
+  extractBackgroundRemovalUrl,
   handleAutoTagging,
   handleBackgroundRemoval,
   isAutoTaggingNotification,
@@ -69,6 +70,57 @@ describe("handleBackgroundRemoval", () => {
 
     const setCall = vi.mocked(db.update).mock.results[0]?.value.set;
     expect(setCall).toHaveBeenCalledWith({ processedImageUrl: processedUrl });
+  });
+});
+
+describe("extractBackgroundRemovalUrl", () => {
+  const processedUrl =
+    "https://res.cloudinary.com/demo/image/upload/e_background_removal/v1/totaltidy/abc123.jpg";
+
+  it("should return the processed URL of an eager background removal", () => {
+    const payload = eagerPayload([
+      { transformation: "e_background_removal", secure_url: processedUrl },
+    ]);
+
+    const url = extractBackgroundRemovalUrl(payload);
+
+    expect(url).toBe(processedUrl);
+  });
+
+  it("should return null for a non-eager notification", () => {
+    const payload = {
+      ...eagerPayload([{ secure_url: processedUrl }]),
+      notification_type: "upload",
+    };
+
+    const url = extractBackgroundRemovalUrl(payload);
+
+    expect(url).toBeNull();
+  });
+
+  it("should return null when the eager list is missing", () => {
+    const url = extractBackgroundRemovalUrl(eagerPayload(undefined));
+
+    expect(url).toBeNull();
+  });
+
+  it("should return null when the background removal failed", () => {
+    const payload = eagerPayload([{ status: "failed", secure_url: processedUrl }]);
+
+    const url = extractBackgroundRemovalUrl(payload);
+
+    expect(url).toBeNull();
+  });
+
+  it("should pick the background removal among other derived assets", () => {
+    const payload = eagerPayload([
+      { secure_url: "https://res.cloudinary.com/demo/image/upload/w_100/abc123.jpg" },
+      { secure_url: processedUrl },
+    ]);
+
+    const url = extractBackgroundRemovalUrl(payload);
+
+    expect(url).toBe(processedUrl);
   });
 });
 
@@ -289,3 +341,9 @@ describe("handleAutoTagging", () => {
     expect(db.update).not.toHaveBeenCalled();
   });
 });
+
+// Helpers
+
+function eagerPayload(eager: unknown): CloudinaryWebhookPayload {
+  return { notification_type: "eager", public_id: "totaltidy/abc123", eager };
+}

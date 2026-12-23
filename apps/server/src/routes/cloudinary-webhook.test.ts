@@ -5,11 +5,13 @@ const {
   mockHandleBackgroundRemoval,
   mockHandleAutoTagging,
   mockExtractAutoTaggingData,
+  mockExtractBackgroundRemovalUrl,
   mockIsAutoTaggingNotification,
 } = vi.hoisted(() => ({
   mockHandleBackgroundRemoval: vi.fn().mockResolvedValue({ updated: true }),
   mockHandleAutoTagging: vi.fn().mockResolvedValue({ updated: true }),
   mockExtractAutoTaggingData: vi.fn().mockReturnValue(null),
+  mockExtractBackgroundRemovalUrl: vi.fn().mockReturnValue(null),
   mockIsAutoTaggingNotification: vi.fn().mockReturnValue(false),
 }));
 
@@ -25,6 +27,7 @@ vi.mock("../services/cloudinary-webhook", () => ({
   handleBackgroundRemoval: mockHandleBackgroundRemoval,
   handleAutoTagging: mockHandleAutoTagging,
   extractAutoTaggingData: mockExtractAutoTaggingData,
+  extractBackgroundRemovalUrl: mockExtractBackgroundRemovalUrl,
   isAutoTaggingNotification: mockIsAutoTaggingNotification,
 }));
 
@@ -108,29 +111,31 @@ describe("POST /api/webhooks/cloudinary", () => {
     expect(json.error).toBe("Invalid payload");
   });
 
-  it("returns 200 and calls handleBackgroundRemoval for background_removal type", async () => {
+  it("saves the processed URL from an eager notification", async () => {
     mockHandleBackgroundRemoval.mockClear();
+    const processedUrl =
+      "https://res.cloudinary.com/demo/image/upload/e_background_removal/totaltidy/abc123.jpg";
+    mockExtractBackgroundRemovalUrl.mockReturnValueOnce(processedUrl);
     const body = JSON.stringify({
-      notification_type: "background_removal",
+      notification_type: "eager",
       public_id: "totaltidy/abc123",
-      secure_url: "https://res.cloudinary.com/demo/image/upload/totaltidy/abc123.jpg",
-      resource_type: "image",
+      eager: [{ secure_url: processedUrl }],
     });
+
     const res = await post(body, {
       "x-cld-signature": "valid-sig",
       "x-cld-timestamp": "1234567890",
     });
+
     expect(res.status).toBe(200);
-    const json = res.body;
-    expect(json.received).toBe(true);
     expect(mockHandleBackgroundRemoval).toHaveBeenCalledWith(
       expect.anything(),
       "totaltidy/abc123",
-      "https://res.cloudinary.com/demo/image/upload/totaltidy/abc123.jpg",
+      processedUrl,
     );
   });
 
-  it("does not call handleBackgroundRemoval for non-background_removal types", async () => {
+  it("does not call handleBackgroundRemoval for non-eager types", async () => {
     mockHandleBackgroundRemoval.mockClear();
     const body = JSON.stringify({
       notification_type: "info",
