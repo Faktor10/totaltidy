@@ -1,11 +1,7 @@
-import http from "node:http";
 import { readFile } from "node:fs/promises";
+import http from "node:http";
 import { fileURLToPath } from "node:url";
-import {
-  CanvasError,
-  createCanvas,
-  joinSession,
-} from "@github/copilot-sdk/extension";
+import { CanvasError, createCanvas, joinSession } from "@github/copilot-sdk/extension";
 import declaration from "./extension.json" with { type: "json" };
 
 const pageUrl = new URL("./page.html", import.meta.url);
