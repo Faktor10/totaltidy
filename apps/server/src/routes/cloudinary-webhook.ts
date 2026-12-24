@@ -2,6 +2,7 @@ import { db } from "@totaltidy/db";
 import express, { type Request, type Response, Router } from "express";
 import {
   extractAutoTaggingData,
+  extractBackgroundRemovalUrl,
   handleAutoTagging,
   handleBackgroundRemoval,
   isAutoTaggingNotification,
@@ -42,9 +43,15 @@ export async function handleCloudinaryWebhook(req: Request, res: Response): Prom
   }
 
   switch (payload.notification_type) {
-    case "background_removal":
-      await handleBackgroundRemoval(db, payload.public_id, payload.secure_url);
+    case "eager": {
+      const processedUrl = extractBackgroundRemovalUrl(payload);
+      if (processedUrl) {
+        await handleBackgroundRemoval(db, payload.public_id, processedUrl);
+      } else {
+        console.warn(`No background removal result for ${payload.public_id}`);
+      }
       break;
+    }
     case "info":
       if (isAutoTaggingNotification(payload)) {
         const tagEntries = extractAutoTaggingData(payload);

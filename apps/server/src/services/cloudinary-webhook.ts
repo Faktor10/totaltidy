@@ -6,8 +6,8 @@ import { cloudinary } from "../lib/cloudinary";
 export interface CloudinaryWebhookPayload {
   notification_type: string;
   public_id: string;
-  secure_url: string;
-  resource_type: string;
+  secure_url?: string;
+  resource_type?: string;
   info_kind?: string;
   info_status?: string;
   [key: string]: unknown;
@@ -24,6 +24,24 @@ export function verifyWebhookSignature(
   signature: string,
 ): boolean {
   return cloudinary.utils.verifyNotificationSignature(body, timestamp, signature);
+}
+
+/**
+ * Background removal is requested as an async eager transformation, so its
+ * result arrives as an "eager" notification with the URL nested in `eager[]`.
+ * Matching on the URL avoids relying on how the transformation is labelled.
+ */
+export function extractBackgroundRemovalUrl(payload: CloudinaryWebhookPayload): string | null {
+  if (payload.notification_type !== "eager" || !Array.isArray(payload.eager)) return null;
+
+  for (const entry of payload.eager as unknown[]) {
+    const { secure_url: url, status } = (entry ?? {}) as Record<string, unknown>;
+    if (status !== "failed" && typeof url === "string" && url.includes("/e_background_removal/")) {
+      return url;
+    }
+  }
+
+  return null;
 }
 
 export async function handleBackgroundRemoval(
